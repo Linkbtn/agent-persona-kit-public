@@ -53,12 +53,12 @@ python scripts/audit_template.py ~/.myagent
 | `references/methodology.md` | 方法论正本：四类×三层、六轴、四条不变式、吐故纳新、开机链路、踩坑清单 |
 | `references/personality-guide.md` | 性格卡八栏填写指南＋气质选项库（外放幽默/冷峻克制/内敛温和/直率敢言/严谨学究/老练世故，可混选可自填）＋P1–P4 可执行化＋三个测试 |
 | `references/rules-layer.md` | 规矩层：为什么元原则要单独一层、入层三关、三段格式、上限 10 条、无闸门条目的自指检查 |
-| `references/memory-guide.md` | 记忆结构：封面(Core)/定稿(Semantic)/流水(Episodic)＋工作记忆不落盘 |
+| `references/memory-guide.md` | 记忆结构：封面(Core)/定稿(Semantic)/流水(Episodic)＋工作记忆不落盘；知识库三档读法（原文锚点/二手摘编/实战核验）、二手四要素、判据活性 |
 | `references/audit-checklist.md` | 体检 A–J 组通用判据＋负向测试做法＋两条元规矩 |
 | `assets/templates/` | 性格卡/规矩/封面/定稿/流水/知识库README 六份空模板（占位符，init 时实例化） |
 | `scripts/init_home.py` | 建家目录骨架＋开机入口（`_开机入口.md`）＋`_规矩.md` |
 | `scripts/journal.py` | 流水落盘器（只追加；决定无来源自动降"待核"） |
-| `scripts/audit_template.py` | **43 项**体检（Python 跨平台；阈值在顶部 CONFIG 改；人工核单列不混自动 PASS） |
+| `scripts/audit_template.py` | **45 项**体检（Python 跨平台；阈值在顶部 CONFIG 改；人工核单列不混自动 PASS；E4 页时效／E5 二手四要素为 WARN 降权，不自动删） |
 
 ## 核心设计（为什么这么搭）
 
