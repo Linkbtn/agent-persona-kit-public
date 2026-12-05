@@ -31,7 +31,7 @@
 ### 不用 skill 机制，手动跑脚本也行
 
 ```bash
-# 1. 建家目录骨架（模板自动实例化）
+# 1. 建家目录骨架（模板自动实例化＋开机入口）
 python scripts/init_home.py ~/.myagent --name 小助手
 
 # 2. 按 references/personality-guide.md 引导填性格卡，用户拍板后冻结
@@ -51,11 +51,11 @@ python scripts/audit_template.py ~/.myagent
 | `references/methodology.md` | 方法论正本：四类×三层、六轴、四条不变式、吐故纳新、开机链路、踩坑清单 |
 | `references/personality-guide.md` | 性格卡八栏填写指南＋气质选项库（外放幽默/冷峻克制/内敛温和/直率敢言/严谨学究/老练世故，可混选可自填） |
 | `references/memory-guide.md` | 记忆结构：封面(Core)/定稿(Semantic)/流水(Episodic)＋工作记忆不落盘 |
-| `references/audit-checklist.md` | 体检 A–H 组通用判据＋负向测试做法 |
+| `references/audit-checklist.md` | 体检 A–H 组通用判据＋负向测试做法＋两条元规矩 |
 | `assets/templates/` | 性格卡/封面/定稿/流水/知识库README 五份空模板（占位符，init 时实例化） |
-| `scripts/init_home.py` | 建家目录骨架 |
+| `scripts/init_home.py` | 建家目录骨架＋开机入口（`_开机入口.md`） |
 | `scripts/journal.py` | 流水落盘器（只追加；决定无来源自动降"待核"） |
-| `scripts/audit_template.py` | 27 项体检（Python 跨平台；阈值在顶部 CONFIG 改） |
+| `scripts/audit_template.py` | 31 项体检（Python 跨平台；阈值在顶部 CONFIG 改；人工核单列不混自动 PASS） |
 
 ## 核心设计（为什么这么搭）
 
@@ -65,18 +65,24 @@ python scripts/audit_template.py ~/.myagent
 - **进一出**：常驻页加一条必须同页删/并/搬同等字节，防止记忆无限膨胀。
 - **单一真相源**：一份内容只有一个正本，别处只放指针；复制正文＝双源＝体检 FAIL。
 - **关键约束必须机器可判**：规矩写成散文必然"今天做明天忘"，所以配体检脚本＋负向测试。
+- **空壳必须 ❌**：刚 init、内容未填的家跑体检必须报 FAIL（占位符残留）；"空壳全过"＝判据只验结构不验内容＝太浅。
+- **人工核不混自动 PASS**：机器判不了的项（平台注入、多 agent 正本归属）单列「人工核」清单；写死"永远通过"＝假闸门，禁止。
 
 ## 新手测试指南（5 分钟）
 
 ```bash
 # 在临时目录里试，别直接动正式环境
 python scripts/init_home.py /tmp/test-agent --name 测试体
-python scripts/audit_template.py /tmp/test-agent   # 应全过（模板初始态）
+python scripts/audit_template.py /tmp/test-agent
+# ↑ 空壳应报 ❌（占位符未填＝还没装好），退出码 >0。
+#   若空壳居然全过＝判据太浅，先修判据。按指南把性格卡/封面/定稿真填完再跑，才应全过。
 
 # 负向测试：故意造违规，看体检拦不拦
-# ① 把封面.md 里某个反引号路径改坏 → 再跑体检，B2 应报 ❌
+# ① 把封面.md 或定稿.md 里某个反引号路径改坏 → 再跑体检，B2/G2 应报 ❌
 # ② 往 _记忆/ 里扔一个 旧件.bak → F1 应报 ❌
 # ③ 删掉性格卡里"只读"字样 → A3 应报 ❌
+# ④ 移走 _开机入口.md → G1 应报 ❌
+# ⑤ 往 _记忆/ 放一个带 ⛔ 头的旧件 → F4 应报 ❌
 # 每步测完还原，再跑确认全过。"全过"本身可疑——负向测试就是抓"判据没在判"的。
 ```
 
@@ -88,7 +94,7 @@ python scripts/audit_template.py /tmp/test-agent   # 应全过（模板初始态
 4. **隐私红线**：性格卡、记忆、知识库里**不要写身份证号、密码、密钥、他人隐私**。本包已脱敏（不含任何真实个人信息与路径）；你 fork 后若公开自己的实例，**脱敏责任在你**。
 5. **阈值是建议值**：5KB/8KB/64KB 等硬线是参考，按你家底余量自定，别照抄。
 6. **性格内容自填**：本包只提供结构与选项库，不预设任何人格；填什么性格、什么口径，由使用者自己拍板。
-7. **论文引用**：methodology 中引用的 arXiv/会议编号来自实践期检索，引用前请自行核对原文。
+7. **论文引用**：methodology 中引用的 arXiv/会议编号来自实践期检索，**已标 ⚠️ 未核原文**；引用前请自行核对原文，核对后改标已核。
 
 ## 一起完善
 
