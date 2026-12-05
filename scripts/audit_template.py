@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """audit_template.py — 记忆/人格体检（通用判据实例化模板）。
 用法: python audit_template.py <AGENT_HOME>
-退出码 = FAIL 数（0 = 全过）。WARN 不计入退出码。
+退出码 = FAIL 数（0 = 全过）。WARN 与「人工核」不计入退出码。
 实例化：改下方 CONFIG 的阈值；判据说明见 references/audit-checklist.md。
-关键：B2 指针检查从正文提取反引号路径逐个查存在，不用硬编码清单（硬编码拦不住文本死指针）。
+关键：
+- B2 指针检查从**检索区全层**正文提取反引号路径逐个查存在，不用硬编码清单。
+- 占位符残留＝内容没真填＝FAIL；**刚 init 的空壳必须 ❌**（空壳全过＝判据太浅）。
+- G1 开机入口为机器可判；平台注入等无法机器判的项单独列「人工核」，不混进自动 PASS。
 """
 import pathlib, re, sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 CONFIG = {
     "persona_max_bytes": 5 * 1024,
@@ -16,20 +22,32 @@ CONFIG = {
     "journal_max_entries": 120,
     "min_dialogues": 4,
     "backup_patterns": [".bak", ".snapshot", ".old", "~"],
+    "boot_entry": "_开机入口.md",
 }
 
 RESULTS = []
+MANUAL = []
 
 def check(cid, ok, msg, warn=False):
     RESULTS.append((cid, "WARN" if (warn and not ok) else ("PASS" if ok else "FAIL"), msg))
 
+def manual(msg):
+    MANUAL.append(msg)
+
 def read(p):
     return p.read_text(encoding="utf-8") if p.exists() else ""
 
+def strip_comments(text):
+    return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
+def placeholders(text):
+    # 去掉 HTML 注释后，<...> 形式占位符（模板未填痕迹）
+    return re.findall(r"<[^<>\n]{1,60}>", strip_comments(text))
+
 def extract_pointers(text, md_only=False):
-    # 反引号内含路径分隔符的视为指针；跳过占位符（含<>）；md_only 时只要 .md 页指针
+    # 反引号内含路径分隔符的视为指针；跳过占位符（含<>）与注释；md_only 时只要 .md 页指针
     out = []
-    for m in re.findall(r"`([^`\n]+)`", text):
+    for m in re.findall(r"`([^`\n]+)`", strip_comments(text)):
         if ("<" in m or ">" in m or m.startswith("http")):
             continue
         if ("\\" in m or "/" in m):
@@ -47,6 +65,7 @@ def main():
     cover, final, journal = mem / "封面.md", mem / "定稿.md", mem / "流水.md"
     kb = home / "_知识库"
     arch = home / "_归档"
+    boot = home / CONFIG["boot_entry"]
 
     # A 人格层
     pt = read(persona)
@@ -54,20 +73,35 @@ def main():
     decl = ["裁决顺序", "专家", "能力升级"]
     check("A2", all(d in pt for d in decl), "卡头三声明在位")
     check("A3", "只读" in pt, "人格层只读声明在位")
-    check("A4", pt.count("→ 我：") + pt.count("→我：") >= CONFIG["min_dialogues"], f"台词≥{CONFIG['min_dialogues']}组")
+    real_dlg = [ln for ln in pt.splitlines() if ("→ 我：" in ln or "→我：" in ln) and "<" not in ln]
+    check("A4", len(real_dlg) >= CONFIG["min_dialogues"], f"非模板台词≥{CONFIG['min_dialogues']}组（实{len(real_dlg)}）")
     check("A5", "冻结" in pt, "用户冻结章在位", warn=True)
+    ph = placeholders(pt)
+    check("A6", not ph, f"性格卡占位符残留=0（实{len(ph)}）")
 
-    # B 封面
+    # B 封面＋检索区全层指针
     ct = read(cover)
     if cover.exists():
         check("B1", cover.stat().st_size <= CONFIG["cover_max_bytes"] and len(ct.splitlines()) <= CONFIG["cover_max_lines"], "封面≤1.5KB/20行")
     else:
         check("B1", False, "封面存在")
-    ptrs = extract_pointers(ct)
-    dead = [p for p in ptrs if not pathlib.Path(p).exists()]
-    check("B2", not dead, "封面正文指针全可达" + (f"；死指针: {dead}" if dead else ""))
+    # 全层扫描：家根 md＋_记忆 md＋_知识库 md（归档退出检索区，不扫）
+    zone_files = list(home.glob("*.md"))
+    if mem.exists():
+        zone_files += list(mem.glob("*.md"))
+    if kb.exists():
+        zone_files += [p for p in kb.rglob("*.md")]
+    dead = []
+    for p in zone_files:
+        for ptr in extract_pointers(read(p)):
+            cand = pathlib.Path(ptr)
+            if not (cand.exists() or (home / ptr).exists() or (kb / ptr).exists()):
+                dead.append(f"{p.name}:{ptr}")
+    check("B2", not dead, "检索区全层指针可达" + (f"；死指针: {dead}" if dead else ""))
     check("B3", not re.search(r"\d+\s*(KB|字节|条)\b", ct), "封面无快照统计数字")
     check("B4", ("「" in ct or ">" in ct), "拍板为原文引用", warn=True)
+    cph = placeholders(ct)
+    check("B5", not cph, f"封面占位符残留=0（实{len(cph)}）")
 
     # C 定稿
     ft = read(final)
@@ -77,6 +111,8 @@ def main():
     sup = re.findall(r"已替代→#(\d+)", ft)
     ids = set(re.findall(r"^## #(\d+)", ft, re.M))
     check("C4", all(s in ids for s in sup), "替代指向无悬空")
+    fph = placeholders(ft)
+    check("C5", not fph, f"定稿占位符残留=0（实{len(fph)}）")
 
     # D 流水
     jt = read(journal)
@@ -89,6 +125,8 @@ def main():
         check("D3", rotated, "超阈值须有轮换归档件")
     else:
         check("D3", True, "流水未超阈值")
+    jph = placeholders(jt)
+    check("D4", not jph, f"流水占位符残留=0（实{len(jph)}）")
 
     # E 知识库
     readme = kb / "README.md"
@@ -101,7 +139,7 @@ def main():
     fm_ok = all(read(p).startswith("---") for p in pages)
     check("E2", fm_ok, "每页frontmatter在位")
     check("E3", all(len(read(p).split("---")[-1].strip()) >= 40 for p in pages), "每页有路由句/正文", warn=True)
-    check("E4", True, "双源检查（多agent时人工核对正本归属）", warn=True)
+    manual("多 agent 正本归属/双源：人工核对一区一家正本，别处只放指针")
 
     # F 归档与检索区
     intruders = []
@@ -116,10 +154,15 @@ def main():
     check("F2", all("⛔" in read(p)[:200] for p in arch_files), "归档件带⛔只读头")
     arch_names = [p.name for p in arch_files]
     check("F3", not any(n in ct or n in ft for n in arch_names), "归档件不被当现行口径引用")
+    stray_arch = [str(p) for p in zone_files if "⛔" in read(p)[:200]]
+    check("F4", not stray_arch, "检索区无带⛔作废头文件（旧件须退出检索区）" + (f"；残留: {stray_arch}" if stray_arch else ""))
 
-    # G 开机链路（文件侧可判部分；平台注入需人工核）
-    check("G1", True, "平台偏好含家址与开工必读（人工核）", warn=True)
-    check("G2", not dead, "封面指针全可达（联动B2）")
+    # G 开机链路（机器可判部分）
+    bt = read(boot)
+    boot_ok = boot.exists() and str(persona) in bt and str(cover) in bt and persona.exists() and cover.exists()
+    check("G1", boot_ok, "开机入口在位且含性格卡/封面真实路径可达")
+    check("G2", not dead, "检索区全层指针可达（联动B2）")
+    manual("平台偏好/系统注入含家址与「开工先读封面＋性格卡」：人工核（文件层已由 G1 判）")
 
     # H 落盘器
     jscript = mem / "journal.py"
@@ -133,6 +176,10 @@ def main():
         if st == "FAIL":
             fails += 1
     print(f"\n{len(RESULTS)}项：FAIL={fails}")
+    if MANUAL:
+        print("\n人工核（不计入退出码，须另行确认）：")
+        for m in MANUAL:
+            print(f"  ☐ {m}")
     sys.exit(fails)
 
 if __name__ == "__main__":

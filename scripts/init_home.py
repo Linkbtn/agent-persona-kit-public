@@ -5,6 +5,9 @@
 """
 import argparse, pathlib, shutil, sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("home")
@@ -39,6 +42,16 @@ def main():
         if not dst.exists() and (scripts / s).exists():
             shutil.copy2(scripts / s, dst)
             print(f"已建: {dst}")
+    # 开机入口（体检 G1 机器判）：含性格卡/封面真实路径；平台注入另行人工核
+    boot = home / "_开机入口.md"
+    if not boot.exists():
+        boot.write_text(
+            f"# 开机入口 · {name}\n\n"
+            f"家址：`{home}`\n"
+            f"开工先读：`{home / '_记忆' / '封面.md'}` ＋ `{home / '_性格.md'}`\n"
+            "平台注入位（人工核）：把上面两行写进平台偏好/启动提示词；文件层由体检 G1 判。\n",
+            encoding="utf-8")
+        print(f"已建: {boot}")
     print(f"完成。下一步：按 personality-guide 引导填性格卡；改 {home / '_记忆' / 'audit.py'} 顶部 CONFIG。")
 
 if __name__ == "__main__":

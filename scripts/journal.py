@@ -5,6 +5,9 @@
 """
 import argparse, datetime, pathlib, sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 MAX_BYTES = 64 * 1024
 MAX_ENTRIES = 120
 
