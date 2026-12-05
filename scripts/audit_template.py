@@ -7,6 +7,7 @@
 - B2 指针检查从**检索区全层**正文提取反引号路径逐个查存在，不用硬编码清单。
 - 占位符残留＝内容没真填＝FAIL；**刚 init 的空壳必须 ❌**（空壳全过＝判据太浅）。
 - G1 开机入口为机器可判；平台注入等无法机器判的项单独列「人工核」，不混进自动 PASS。
+- I 组判规矩层（元原则），J 组判性格可执行性（P1–P4）：形容词不算数。
 """
 import pathlib, re, sys
 
@@ -23,6 +24,7 @@ CONFIG = {
     "min_dialogues": 4,
     "backup_patterns": [".bak", ".snapshot", ".old", "~"],
     "boot_entry": "_开机入口.md",
+    "max_principles": 10,
 }
 
 RESULTS = []
@@ -56,6 +58,25 @@ def extract_pointers(text, md_only=False):
             out.append(m)
     return out
 
+def parse_principles(text):
+    # 元原则条目：以 "## N · 名称" 起头；返回 [(名称, 该条全文)]
+    out = []
+    for b in re.split(r"^## ", strip_comments(text), flags=re.M)[1:]:
+        head = b.splitlines()[0] if b.splitlines() else ""
+        m = re.match(r"(\d+)\s*·\s*(.+)", head)
+        if m:
+            out.append((m.group(2).strip()[:16], b))
+    return out
+
+def parse_refusals(text):
+    # 「不会做的事」段内以 "- " 起头、且不含占位符的条目
+    body = strip_comments(text)
+    m = re.search(r"^## \d+ · 不会做的事.*?$(.*?)(?=^## |\Z)", body, flags=re.M | re.S)
+    if not m:
+        return []
+    return [ln.strip() for ln in m.group(1).splitlines()
+            if ln.strip().startswith("-") and "<" not in ln and len(ln.strip()) > 4]
+
 def main():
     if len(sys.argv) < 2:
         print("用法: python audit_template.py <AGENT_HOME>"); sys.exit(2)
@@ -78,6 +99,33 @@ def main():
     check("A5", "冻结" in pt, "用户冻结章在位", warn=True)
     ph = placeholders(pt)
     check("A6", not ph, f"性格卡占位符残留=0（实{len(ph)}）")
+
+    # J 性格可执行化（P1–P4）：形容词不算数，必须落到行为/例外/链/锚定
+    jud = [ln for ln in pt.splitlines() if ln.strip().startswith("-") and "可判：" in ln and "<" not in ln]
+    check("J1", len(jud) >= 3, f"三词各配可判行为≥3（实{len(jud)}）")
+    refusals = parse_refusals(pt)
+    bad_ref = [r for r in refusals if ("除非" not in r and "无例外" not in r)]
+    check("J2", bool(refusals) and not bad_ref,
+          f"硬拒绝每条带「除非/无例外」（{len(bad_ref)}条缺）" + (f"；缺: {[b[:16] for b in bad_ref]}" if bad_ref else ""))
+    chain_rows = [ln for ln in pt.splitlines()
+                  if ln.strip().startswith("|") and "\\" in ln and "<" not in ln]
+    check("J3", bool(chain_rows), f"P3 触发链指向具体分区（有效行{len(chain_rows)}）")
+    check("J4", "锚定" in pt, "P4 锚定在位")
+    check("J5", "锚定" in pt and ("语域" in pt or "边界" in pt), "锚定写明边界（不得夸大成性格不漂）")
+
+    # I 规矩层（元原则）：裁决顺序里排第一的东西必须有户口
+    rules = home / "_规矩.md"
+    rr = read(rules)
+    pr = parse_principles(rr)
+    check("I1", rules.exists(), "元原则层 _规矩.md 存在")
+    check("I2", 0 < len(pr) <= CONFIG["max_principles"], f"元原则条数 1–{CONFIG['max_principles']}（实{len(pr)}）")
+    bad_pr = [n for n, body in pr if not ("可判" in body and "反例" in body and "闸门" in body)]
+    check("I3", bool(pr) and not bad_pr, "每条元原则带 可判/反例/闸门" + (f"；缺项: {bad_pr}" if bad_pr else ""))
+    check("I4", ("元原则" in rr and "裁决顺序" in rr), "声明元原则位次（≥具体规矩）")
+    check("I5", "第五层" in rr, "声明「不是第五层」（领域规矩不搬进来）")
+    no_gate = [ln for ln in rr.splitlines() if "闸门" in ln and ("⚠️" in ln or "无闸门" in ln)]
+    check("I6", all("靠" in ln or "超档" in ln for ln in no_gate), "无闸门条目须写「靠什么保证」")
+    check("I7", not placeholders(rr), f"规矩层占位符残留=0（实{len(placeholders(rr))}）")
 
     # B 封面＋检索区全层指针
     ct = read(cover)

@@ -23,6 +23,7 @@ def main():
         (home / d).mkdir(parents=True, exist_ok=True)
     mapping = {
         "性格卡.md": home / "_性格.md",
+        "规矩.md": home / "_规矩.md",
         "封面.md": home / "_记忆" / "封面.md",
         "定稿.md": home / "_记忆" / "定稿.md",
         "流水.md": home / "_记忆" / "流水.md",
@@ -52,7 +53,7 @@ def main():
             "平台注入位（人工核）：把上面两行写进平台偏好/启动提示词；文件层由体检 G1 判。\n",
             encoding="utf-8")
         print(f"已建: {boot}")
-    print(f"完成。下一步：按 personality-guide 引导填性格卡；改 {home / '_记忆' / 'audit.py'} 顶部 CONFIG。")
+    print(f"完成。下一步：按 personality-guide 引导填性格卡、按 rules-layer 立元原则；改 {home / '_记忆' / 'audit.py'} 顶部 CONFIG。")
 
 if __name__ == "__main__":
     main()
