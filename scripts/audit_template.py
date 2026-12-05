@@ -25,6 +25,10 @@ CONFIG = {
     "backup_patterns": [".bak", ".snapshot", ".old", "~"],
     "boot_entry": "_开机入口.md",
     "max_principles": 10,
+    # 页时效与二手摘编（建议值；字段/页不存在时不触发，实例化后生效）
+    "verify_expire_days": 90,
+    "dead_page_days": 14,
+    "secondhand_marker": "二手摘编",
 }
 
 RESULTS = []
@@ -187,6 +191,60 @@ def main():
     fm_ok = all(read(p).startswith("---") for p in pages)
     check("E2", fm_ok, "每页frontmatter在位")
     check("E3", all(len(read(p).split("---")[-1].strip()) >= 40 for p in pages), "每页有路由句/正文", warn=True)
+
+    # E4 页时效：字段存在才判（空壳/未用这个机制的库不误报）。不自动删、不自动 stale，处置权在人。
+    import datetime as _dt
+    today = _dt.date.today()
+    stale, dead = [], []
+    for p in pages:
+        pt = read(p)
+        vm = re.search(r"(?m)^verified_at:\s*(\d{4}-\d{2}-\d{2})", pt)
+        cm = re.search(r"(?m)^created:\s*(\d{4}-\d{2}-\d{2})", pt)
+        um = re.search(r"(?m)^used_count:\s*(\d+)", pt)
+        if vm:
+            try:
+                if (today - _dt.date.fromisoformat(vm.group(1))).days > CONFIG["verify_expire_days"]:
+                    stale.append(p.name)
+            except ValueError:
+                pass
+        if cm and um and um.group(1) == "0":
+            try:
+                if (today - _dt.date.fromisoformat(cm.group(1))).days > CONFIG["dead_page_days"]:
+                    dead.append(p.name)
+            except ValueError:
+                pass
+    if stale or dead:
+        msg = "页时效复核"
+        if stale:
+            msg += f"；超期页{len(stale)}个{stale}→刷新verified_at"
+        if dead:
+            msg += f"；死页{len(dead)}个{dead}→真用过或降权"
+        check("E4", False, msg, warn=True)
+    else:
+        check("E4", True, "页时效正常（无超期页/死页）")
+
+    # E5 二手摘编四要素：只扫含头标标记的页，缺项 WARN（资料侧，不进主分区是放置纪律，非本项判据）
+    markers = CONFIG["secondhand_marker"]
+    sh_pages = [p for p in home.rglob("*.md") if markers in read(p)[:400] and "_归档" not in str(p)]
+    bad_sh = []
+    for p in sh_pages:
+        st = read(p)
+        miss = []
+        if not re.search(r"二手摘编\s*[·・]?\s*\*{0,2}非原文", st):
+            miss.append("头标")
+        if not re.search(r"(?m)^>\s*\*{0,2}来源", st):
+            miss.append("来源")
+        if not re.search(r"\d{4}-\d{2}-\d{2}", st):
+            miss.append("日期")
+        if not re.search(r"转引|二次转述|非原文", st):
+            miss.append("转引标注")
+        if miss:
+            bad_sh.append(f"{p.name}(缺{'+'.join(miss)})")
+    if bad_sh:
+        check("E5", False, "二手摘编缺要素：" + "、".join(bad_sh), warn=True)
+    else:
+        check("E5", True, f"二手摘编四要素齐（{len(sh_pages)}页）")
+
     manual("多 agent 正本归属/双源：人工核对一区一家正本，别处只放指针")
 
     # F 归档与检索区
