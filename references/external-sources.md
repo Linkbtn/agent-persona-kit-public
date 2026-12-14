@@ -9,16 +9,18 @@ owner: agent-persona-kit
 
 **什么时候读它**：想知道本包哪条设计借鉴了哪个项目/规范、哪条是我们自己踩坑踩出来的；审稿时核对出处有没有标错。每条都写清「借鉴了什么 → 落到本仓哪份文件」「没抄什么」「核验状态」。
 
-> 核验状态三档：✅ 本轮已打开页面核对；⚠️ 实践期检索口径，**未核原文**，引用前自行核对；❌ 取不到。
-> 本仓只登记本仓实证过的来源；其他伙伴侧调研的项目清单在各自目录，归并需对方交来后补入，不替编。
+> 核验状态四档：✅ 本轮已打开页面核对；🔶 伙伴侧（八戒）2026-12-14 回源 GitHub 实核，本仓本轮未独立复核（仓库页被合规限制）；⚠️ 实践期检索口径，**未核原文**，引用前自行核对；❌ 取不到。
+> 八戒 12-14 交来的调研清单已并入本仓；后续再有别家清单，交来后补入，不替编。
 
 ## 分类总览
 
 | 类别 | 条目 | 作用 |
 |---|---|---|
-| A 开放规范 | PLUR Engram Specification｜Agent Skills Specification | 记忆单元数据格式、技能包结构标准 |
-| B 实践项目 | PAL｜ReMe (AgentScope)｜LifeOS | 个人记忆层/文件记忆的成熟做法 |
-| C 学术依据 | HEART-Bench｜PTCBENCH｜mtLoRA｜认知科学三说 | 性格档案有效性、人格情境漂移、上下文式专家不坍缩 |
+| A 开放规范 | PLUR Engram｜Agent Skills｜AGENTS.md | 记忆单元格式、技能包结构、入口门牌标准 |
+| B 实践项目 | PAL｜ReMe｜LifeOS｜TencentDB Agent Memory｜Ultron｜shared-memory-vault｜AllMemoryMCP｜Pragma | 个人记忆层/文件记忆的成熟做法与反面样本 |
+| C 学术依据 | HEART-Bench｜PTCBENCH｜mtLoRA｜认知科学三说｜vault 转引五说 | 性格档案有效性、人格情境漂移、上下文式专家不坍缩 |
+| D 明确不借 | 遗忘曲线｜向量聚类｜起服务｜Pragma｜LLM 自评 | 与本仓约束冲突或加运维的实现 |
+| E 诚实边界 | 核验来源｜无 derivative 代码｜两派并存｜AGENTS.md 安全 | 对外署名与审稿口径 |
 
 ---
 
@@ -36,31 +38,59 @@ owner: agent-persona-kit
 | 每个记忆单元带元数据：id／status／type／scope／source／rationale／tags | `methodology.md` §二 六轴定位、元数据四件套；知识页 frontmatter |
 | `derivation_count`：同一见解被独立复现多次才最有价值 | `memory-guide.md` 晋升闸：≥2 任务复现＋用户批准才进定稿；`shared-foundation.md` 候选转正节奏 |
 | 矛盾新信息触发重新巩固（`contradiction_detected`），不悄悄覆盖 | `methodology.md` §四 定稿只换不删、旧值留「已替代→新条目」；`rules-layer.md` 矛盾分栏 |
+| episodes（事件流）与 engrams（巩固后知识）分家：事件 append-only，知识可修正 | `90_变更流水`＝事件只追加；`10_判据库`＝可修正知识，事件不混进知识页 |
 | 扁平文件、人可读、无数据库驱动 | 全仓纯 Markdown＋指针，不上向量库 |
 
 **没抄什么**
 
 - 不做 activation 检索强度衰减评分公式，不做 Hebbian 关联扩散（spreading activation）。
 - 不设注入条数上限（规范写 10 directives＋5 consider＋3 扩散）。
-- `derivation_count` 不写死「三次」阈值——本仓用「≥2 复现＋用户点头」。
+- `derivation_count` 不写死「三次」阈值——规范原文只举例「three sessions 几乎肯定重要」，未定义正式阈值；本仓用「≥2 个不同任务或不同家独立验证＋用户点头」。
+- scope 四种（含 `command:X`）只作元数据参考，本仓不实现命令级作用域。
 
 ### A2 · Agent Skills Specification —— 技能包结构标准
 
-- 链接：https://agentskills.io/specification ｜状态：✅ 已核页面
+- 链接：https://agentskills.io/specification ｜状态：✅ 已核页面；细字段约束经八戒 12-14 回源复核 🔶
 - 是什么：skill 目录与 `SKILL.md` frontmatter 的开放约定；渐进披露——元数据常驻、指令激活才载、资源按需读。
 
 **借鉴了什么 → 落到本仓哪份**
 
 | 借鉴点 | 本仓落点 |
 |---|---|
-| `SKILL.md` frontmatter 只留 `name`／`description`；description 写「做什么＋何时用」，带触发关键词 | 本包 `SKILL.md` 卡头；各伙伴包触发词 |
+| `SKILL.md` frontmatter 只留 `name`／`description`；`name` ≤64、小写字母数字连字符、与目录同名、禁首尾连字符与连续 `--`；`description` ≤1024，写「做什么＋何时用」，带触发关键词 | 本包 `SKILL.md` 卡头；各伙伴包触发词 |
 | 目录三分：`scripts/` 可执行／`references/` 详文档／`assets/` 模板资源 | 本包目录结构 |
-| 渐进披露：主文件短，细节拆 references 按需加载，主文件不超 500 行 | `SKILL.md` 正文只留摘要＋指针，正本在 references |
+| 渐进披露：元数据 ~100 token 常驻，正文 <500 行／<5000 tokens，引用链只一层深，细节拆 references 按需加载 | `SKILL.md` 正文只留摘要＋指针，正本在 references |
+| 平台差异装 `compatibility` 字段；自有扩展字段装 `metadata:`，不另造 manifest | 伙伴包适配卡；本仓自定义元数据 |
+| 官方校验器 `skills-ref validate` 可替代手写格式闸 | 入库前格式校验（有条件时使用） |
 
 **没抄什么**
 
-- 不实现 `allowed-tools`／`compatibility` 等实验字段。
+- 不依赖 `allowed-tools`：规范标 Experimental，各实现支持不一，四家平台不一，不许靠它做边界。
 - 不绑单一宿主平台；包可被不同 agent 读取。
+
+### A3 · AGENTS.md —— 入口门牌标准
+
+- 出处：agentskills.io 规范体系；AAIF（Agentic AI Foundation，2025-12-09 成立，创始项目 MCP／goose／AGENTS.md）；60,000+ 项目采用 ｜状态：🔶 八戒 12-14 回源核验，本仓未独立复核
+- 是什么：各 agent 自动读取的项目入口约定，一份正本人机双读，新家零适配。
+
+**借鉴了什么 → 落到本仓哪份**
+
+| 借鉴点 | 本仓落点 |
+|---|---|
+| 门牌用标准名 `AGENTS.md`，与 `00_入口.md` 同 inode 硬链接，一份正本 | 共用底座根目录门牌；新成员接入五步 |
+| 渐进披露读序：入口路由表 → 各家一行概览 → 目标家全文 → 细节 | `00_入口.md` §0 找东西表；适配卡 |
+
+**安全限制（必须写进入口层，对外 clone 后同样提醒）**
+
+AGENTS.md 是自动加载的指令入口，外部已报投毒案例（2026-10 恶意 AGENTS.md 落在用户目录，测试中九成以上被直接执行）。本仓三条限制：
+
+1. 门牌只写**路由与读法**，不写「必须执行」的指令；元原则另放 `60_元原则.md`，各家原生注入另有一份。
+2. 门牌改动**只走 `90_变更流水` 并署名**；别家读到号不符先停手。
+3. **就近向下生效**：不在共用目录作业的 Agent 仍须用户一句指令，不许把「自动」说成「必然」。
+
+**没抄什么**
+
+- 不把元原则、规矩正文塞进门牌；不假设所有宿主都有「开机自动读入口」这个动作——没有该动作的家，适配卡须写清「本家怎么知道自己落后」。
 
 ---
 
@@ -68,8 +98,8 @@ owner: agent-persona-kit
 
 ### B1 · PAL —— Portable Agent Layer
 
-- 链接：https://github.com/kovrichard/portable-agent-layer ｜状态：✅ 已核页面（star 数等本轮未核，不写）
-- 是什么：跨会话、跨项目、跨厂商 CLI 带同一层记忆；纯文件存于 `~/.pal`，可导出 zip；MIT。
+- 链接：https://github.com/kovrichard/portable-agent-layer ｜状态：✅ 已核页面；14★／1 fork 🔶 八戒 12-14 核
+- 是什么：跨会话、跨项目、跨厂商 CLI 带同一层记忆；纯文件存于 `~/.pal`，可导出 zip；MIT。**采用度低，价值在设计不在成熟度**，不称成熟项目。
 
 **借鉴了什么 → 落到本仓哪份**
 
@@ -104,10 +134,90 @@ owner: agent-persona-kit
 - 不做 BM25／embedding 向量索引；不接 AgentScope 框架。
 - 不用 wikilink 语法（`[[...]]`），本仓用反引号路径＋指针页。
 
-### B3 · LifeOS —— ⚠️ 未核原文
+### B3 · LifeOS —— ⚠️ 细节未核原文
 
-- 链接：https://github.com/danielmiessler/LifeOS ｜状态：❌ 本轮仓库被合规限制未取到；⚠️ 条目名与细节待核
+- 链接：https://github.com/danielmiessler/LifeOS ｜状态：❌ 仓库页被合规限制未取到；20,932★／2,614 fork 🔶 八戒 12-14 核；目录与机制细节待核
 - 记录：PAL 页面自述受 Daniel Miessler 这项工作启发；理念是把个人事务组织成一套 AI 可用的操作系统。本仓**未直接照搬其目录结构**；待能打开原文后补「借鉴点／未抄」两栏，再从 ⚠️ 转 ✅。
+
+### B4 · TencentDB Agent Memory —— 按角色装配注入
+
+- 链接：https://github.com/TencentCloud/TencentDB-Agent-Memory ｜MIT ｜31,498★ 🔶 八戒 12-14 回源核验，本仓未独立复核
+- 是什么：腾讯云侧的 agent 记忆服务，ACL 按 Team·Agent·Task 三层绑定，记忆按角色装配注入、不全量堆叠。
+
+**借鉴了什么 → 落到本仓哪份**
+
+| 借鉴点 | 本仓落点 |
+|---|---|
+| 按角色装配、不全量堆叠：每个 agent 只取与自己相关的部分 | `20_能力包` 只存指针；各家书架不整包搬副本；适配卡限定本家可见范围 |
+| Team／Agent／Task 三层归属对应到本仓：共用区／各家工作空间／单项目档 | `shared-foundation.md` 归属判据；`08_项目总索引` |
+
+**没抄什么**
+
+- 不装数据库、不做服务端 ACL 层；本仓纯文件＋指针，权限边界靠归属登记与写入纪律。
+
+### B5 · Ultron —— 分层召回与技能结晶门禁
+
+- 链接：https://github.com/modelscope/ultron ｜Apache-2.0 ｜207★ 🔶 星数八戒核；README 机制 ✅ 本轮已核
+- 是什么：自进化集体智能系统，含 Memory Hub／Skill Hub／Harness Hub；记忆分层存储、命中计数重排，记忆结晶为技能并可再结晶。
+
+**借鉴了什么 → 落到本仓哪份**
+
+| 借鉴点 | 本仓落点 |
+|---|---|
+| L0 一行摘要／L1 核心概述／全文按需取；搜索先返摘要，省 token 再决定读不读全文 | 知识页首行 L0 摘要；`memory-guide.md` 三档读法 |
+| 命中计数（取全文＋2／搜索命中＋1／合并＋1），按百分位 HOT/WARM/COLD 重排 | 每页记被取全文次数；长期零命中的页提出来问删不删——治死页，接「失效即删」 |
+| 入库前 PII 脱敏（Presidio 双语检测，凭据／手机号／路径等入库前自动跑） | 共用区写入前前置脱敏检查（当前缺口，待补脚本或清单） |
+| 再结晶以旧技能为骨架、不整篇重写；结构分严格大于旧分才发布，否则记 revert | 改写时保留原文段落做定点增补；新增条目须有机器量依据＋跨家核 |
+| 技能结晶三道闸：聚类阈值、簇内足量才生成、再结晶再加足量 | 候选→实用验证→转正节奏；防过早沉淀 |
+
+**没抄什么**
+
+- 不做 embedding 语义搜索、向量近重复合并、意图扩展搜索。
+- 不做服务端自训练／自进化模型；不跑 LLM 自评「这版是不是更好」（更长的往往显得更好）。
+- 时间衰减只影响排序——本仓连这条也不做，未用内容走失效即删。
+
+### B6 · shared-memory-vault —— 形态同源的纯文件治理
+
+- 链接：https://github.com/songs-aaa/shared-memory-vault ｜MIT ｜100★ 🔶 星数八戒核；README 机制 ✅ 本轮已核
+- 是什么：纯 Markdown＋云同步目录＋零第三方依赖（仅 Python 标准库）的多 agent 共享知识库，形态与本仓同源；九项治理动作覆盖归档、增量更新、溯源、反思、检索、链接、遗忘评分、治理评分。
+
+**借鉴了什么 → 落到本仓哪份**
+
+| 借鉴点 | 本仓落点 |
+|---|---|
+| 溯源标记＋置信度：关键事实前缀标来源类别，推断必带 `confidence: high/medium/low`，低置信只当待验假设，不当判据用 🔶 标记字母（[U]用户说／[I]推断／[E]外部／[D]决策）经八戒拆解，本仓未逐字核到原文 | 知识页结论标来源与置信度；待验假设单列 |
+| 增量更新四符号 `+`增／`~`改／`-`删／`·`不动；红线：`-` 只能删自己本次写的且已过时的，别人写的默认 `·` 保留 🔶 符号表经八戒拆解 | 回写不覆盖；别家正文不代删 |
+| 治理评分六维：溯源覆盖／归档及时／变更日志覆盖／反思覆盖／索引完整／链接覆盖，全机器可判 | 体检脚本分项；`audit-checklist.md` |
+| 单正本、不搞每 agent 副本；冲突留时间戳＋备份 | `methodology.md` 单一真相源；改动前先备份 |
+
+**没抄什么**
+
+- 不做遗忘曲线评分（MemoryBank 式降权、只移不删）——与本仓「失效即删、不留摆件」冲突，见 D1。
+- 不设 session blackboard 单文件黑板（CONTEXT.md）；本仓用入口路由表＋项目索引。
+
+**学术转引（vault README 引用，本仓未核原文 ⚠️）**：MemGPT arXiv 2310.08560（分层上下文分页）、Mem0 arXiv 2504.19413（ADD/UPDATE/DELETE/NOOP 增量）、A-MEM arXiv 2502.12110（跨项目链接）、MemoryBank（Ebbinghaus 遗忘曲线）、Generative Agents arXiv 2304.03442（记忆流＋反思）。
+
+### B7 · AllMemoryMCP —— 写入权属与「讨论不是记忆」
+
+- 链接：https://github.com/mohui1999/AllMemoryMCP ｜许可未标 ｜**0★** 🔶 八戒 12-14 核；**0 star，不称成熟项目**，只借两条机制
+- 是什么：summary／event／timeline 三层记忆；summary 每家恰好一条、event 版本化 upsert、timeline append-only 靠 `supersedes` 追加。
+
+**借鉴了什么 → 落到本仓哪份**
+
+| 借鉴点 | 本仓落点 |
+|---|---|
+| 只有上传者能改/删自己的记忆；别家不代签、不代删 | 归属登记；回写不覆盖；八戒不代签别家 |
+| **讨论不是记忆**：协商线程只追加，得出结论也不自动改记忆，必须显式写进正本 | `每日\` 只讨论；结论显式落 `常驻\` 或共用区才生效 |
+| 读序渐进披露：每家一行概览 → 目标家全文 → 细节 | 入口路由表 → 适配卡 → 正本 |
+
+**没抄什么**
+
+- 不做 SQL 租户隔离、乐观锁撞版本返 409；本仓纯文件，权属靠纪律与流水署名。
+
+### B8 · Pragma —— 反面样本（不引）
+
+- 链接：https://github.com/pqpo/pragma ｜AGPL-3.0 ｜237★ 🔶 八戒 12-14 核
+- 判定：**不引**。仅支持 macOS，且 AGPL-3.0 有传染性；本仓跑 Windows，不引入 derivative 代码与许可风险。
 
 ---
 
@@ -121,6 +231,29 @@ owner: agent-persona-kit
 | PTCBENCH | arXiv 2602.00016 | 情境会改变人格表现：光有性格卡不够，须配体检闸 | ⚠️ 未核原文 |
 | mtLoRA | ICLR 2026 | 多任务微调 5→15 任务准确率 88.2%→2.0% 灾难退化（数字待核）：反证上下文式专家（技能包）不改权重、不坍缩性格 | ⚠️ 未核原文 |
 | ACT-R（Anderson 1993）／Hebb（1949）／Ebbinghaus 遗忘曲线（1885） | 转引自 PLUR spec | 按需检索＋使用强化＋不用则忘，是 Episodic 衰减与 recalled 层的认知依据 | ⚠️ 未核原文 |
+| MemGPT／Mem0／A-MEM／MemoryBank／Generative Agents | 编号见 B6 | 分层分页、增量更新、跨项目链接、遗忘曲线、记忆流反思——均为 vault 转引，本仓未核原文 | ⚠️ 未核原文 |
+
+---
+
+## D. 明确不借
+
+| # | 不借项 | 出处 | 理由 |
+|---|---|---|---|
+| D1 | 遗忘曲线／只降权不删／冷存归档 | vault、PLUR、Ultron、MemoryBank | 与本仓元原则「失效即删、不留摆件」直接冲突。我们要的是删，不是留着降权；不做冷存层 |
+| D2 | 聚类／向量／embedding／起服务 | Ultron、TencentDB、cognee 类 | 单机四家、文件为主、显存有限；引服务或向量库＝给自己加运维与检索依赖 |
+| D3 | Pragma | pqpo/pragma | macOS only＋AGPL 传染，见 B8 |
+| D4 | LLM 自评「新版更好」 | Ultron 结晶闸 | 更长的往往显得更好；本仓只用机器量（引用数／步骤数／页长）＋另一家核，不跑模型自评 |
+| D5 | 后台自动收集会话 | PAL、ReMe 类 | 本仓沉淀靠显式判断＋流水署名，不做无人值守的后台抽取 |
+
+---
+
+## E. 诚实边界（对外署名口径）
+
+1. **核验来源**：✅ 本仓本轮实核；🔶 八戒 2026-12-14 16:24 回源 GitHub 实核，本仓未独立复核（仓库页被合规限制）；⚠️ 未核原文。Star／fork 为当日实时值，会变，对外一律写「截至 2026-12-14」。
+2. **无 derivative 代码**：本仓只借机制思想，未复制任何代码、未安装任何外部项目、未起服务、未改本机配置；各项目许可（MIT／Apache-2.0／AGPL-3.0）仅为引用出处需要尊重，本仓代码与文本不构成 derivative 作品。README 致谢写「借鉴 XX 的 YY 机制」，**不写「基于 XX 构建」**。
+3. **两派并存**：外部方案分服务派（Ultron／TencentDB／AllMemoryMCP，靠服务＋向量＋打分）与文件派（vault／本仓，纯 Markdown＋脚本）。早期检索件曾误写「外部全是起服务型」，已按表格事实更正。
+4. **AGENTS.md 安全**：见 A3。本仓门牌只写路由；他人 clone 后须在入口层保留投毒风险提醒。
+5. **未细读、不进致谢**：memorix 834★、bhived-mcp 36★（🔶 八戒口径），仅登记存在性，未拆解机制。
 
 ---
 
