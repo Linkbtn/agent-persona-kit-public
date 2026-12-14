@@ -112,6 +112,7 @@ description: 为 AI 智能体搭建"性格＋规矩＋记忆＋知识库＋体�
 - `references/rules-layer.md` — 元原则层怎么立、入层三关、三段格式、自指检查（第 1.5 步读）
 - `references/memory-guide.md` — 记忆结构与衰减/替代机制（第 2 步读）
 - **`references/shared-foundation.md` — 共用底座正本：多 agent 共用一个家（归属判据·六件·水位号·接入五步·先扫五类·演进边界）**
+- `references/external-sources.md` — 外部参照与借鉴清单：规范/实践项目/学术依据分类，每条标链接·借鉴落点·未抄·核验状态
 - `references/audit-checklist.md` — 体检通用判据＋负向测试做法（第 5 步读）
 - `references/guard-engineering.md` — 闸门工程学：八种假绿灯形态、三条铁律、内容指纹去重法、报数式输出（底座体检配套，配闸前必读）
 - `assets/templates/` — 性格卡／**规矩**／封面／定稿／流水／知识库 README 空模板
