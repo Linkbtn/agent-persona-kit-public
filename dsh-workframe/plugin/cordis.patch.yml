@@ -1,0 +1,9 @@
+# workframe-guard：复制包不会激活，须由用户在 profile 注册后重载宿主。
+# 本文件只描述补丁形状，不自动写入任何 profile。
+- insert:
+    - id: workframe-guard
+      name: '@local/dsh-workframe-guard'
+      config:
+        toolNames:
+          - subagent
+          - subagent_fork

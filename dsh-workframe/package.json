@@ -1,0 +1,13 @@
+{
+  "name": "dsh-workframe",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DSH 工作框架：三关验收、流程脚本与派单守卫",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

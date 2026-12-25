@@ -1,0 +1,9 @@
+{
+  "ts": 0,
+  "writer": "<writer>",
+  "seq": 1,
+  "kind": "start",
+  "goalKey": "<goal-key>",
+  "id": "<writer>:1",
+  "note": "<可选>"
+}
